@@ -1176,7 +1176,8 @@ VIDEO_GPU_AddInstance(
       memcpy(pHD, pInstance, offsetof(GPUHDINSTANCE, hd));
       gHD.rgSub[gGPU.nInstances - 1][0] = (Sint8)gHD.iSubX;
       gHD.rgSub[gGPU.nInstances - 1][1] = (Sint8)gHD.iSubY;
-      pHD->hd = gHD.fPending ? (Uint8)(gHD.bPending | (gHD.bPending == 1 && gHD.fPendingSoft ? 64 : 0)) : 0;
+      pHD->hd = gHD.fPending ? (Uint8)(gHD.bPending | (gHD.bPending == 1 && gHD.fPendingSoft ? 64 : 0) |
+         (gHD.bPending == 1 && gHD.fPendingFlat ? 128 : 0)) : 0;
       pHD->hdX = gHD.fPending ? gHD.wPendingX : 0;
       pHD->hdY = gHD.fPending ? gHD.wPendingY : 0;
       pHD->padX = fPad ? gHD.wPendingPadX : 0;

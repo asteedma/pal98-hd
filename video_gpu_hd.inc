@@ -184,6 +184,7 @@ static struct
    Uint16                   wPendingX, wPendingY;
    Uint16                   wPendingPadX, wPendingPadY;   // 精灵的超框外扩（只在 bPending == 1 时有意义）
    BOOL                     fPendingSoft;                 // 精灵：边缘也用 glyph_edge 补（换色数字）
+   BOOL                     fPendingFlat;                 // 精灵：界面面板/高清数字，不参与边缘柔化（a=0.85）
    BOOL                     fPendingFill;                 // 地图地块：有填充地块高清版（在高清图集 wPendingFillX/Y）
    Uint16                   wPendingFillX, wPendingFillY;
    int                      iPendingMX, iPendingMY;       // 地图地块：整块左上角的地图像素坐标
@@ -1699,6 +1700,7 @@ VIDEO_GPU_HDPrepareRLE(
       gHD.fPending = TRUE;
       gHD.bPending = 1;
       gHD.fPendingSoft = (pEntry->state == kHDDigit);
+      gHD.fPendingFlat = (pEntry->state == kHDPanel || pEntry->state == kHDDigit);
       gHD.wPendingX = pEntry->x;
       gHD.wPendingY = pEntry->y;
       gHD.wPendingPadX = pEntry->padX;

@@ -147,13 +147,21 @@ ivec3 toward(ivec3 from, ivec3 to, int limit)
 // 轮廓就有了 1～3 个高清像素的过渡（半径见 u_feather.x）。内部像素（半径内没有背景）不碰。
 bool hdIsSprite(vec4 c)
 {
-    return c.a > 0.70 && c.a < 0.90;
+    return c.a > 0.70 && c.a < 0.82;
+}
+
+// 字和过场帧（a≈0.6）、界面面板和高清数字（a≈0.85）：既不是精灵也不是背景，柔化时整块跳过
+// （不参与边界检测和混色），否则现代菜单框上的字形/数字边缘会被当成精灵轮廓混色发虚，
+// 精灵边缘也会沾上字色。
+bool hdIsFlat(vec4 c)
+{
+    return (c.a > 0.55 && c.a < 0.65) || (c.a > 0.82 && c.a < 0.90);
 }
 
 vec4 softenSpriteEdge(ivec2 pos, vec4 c)
 {
     int rad = int(clamp(floor(u_feather.x + 0.5), 0.0, 3.0));
-    if (rad <= 0 || c.a <= 0.5) return c;
+    if (rad <= 0 || c.a <= 0.5 || hdIsFlat(c)) return c;
 
     ivec2 hi = textureSize(u_hd, 0) - 1;
     bool  cs = hdIsSprite(c);
@@ -164,6 +172,7 @@ vec4 softenSpriteEdge(ivec2 pos, vec4 c)
         {
             if (dx == 0 && dy == 0) continue;
             vec4 n = texelFetch(u_hd, clamp(pos + ivec2(dx, dy), ivec2(0), hi), 0);
+            if (hdIsFlat(n)) continue;
             if (hdIsSprite(n) != cs)
             {
                 near = true;
@@ -183,6 +192,7 @@ vec4 softenSpriteEdge(ivec2 pos, vec4 c)
         {
             ivec2 q = clamp(pos + ivec2(dx, dy), ivec2(0), hi);
             vec4  n = texelFetch(u_hd, q, 0);
+            if (hdIsFlat(n)) continue;
             float w = exp(-float(dx * dx + dy * dy) * k);
             if (hdIsSprite(n))
             {
