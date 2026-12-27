@@ -20,6 +20,7 @@
 //   SDLPAL_HD_ART=<目录>  高清美术包
 //   SDLPAL_HD_DUMP=<目录> 把画面里出现过的每张原图（.rle / .fbp）和 index.tsv 导出到这里
 //   SDLPAL_HD_TINT=1      高清像素染品红，确认命中
+//   SDLPAL_HD_FEATHER=<x> 精灵边缘柔化半径（原版像素，默认 0.5，0 = 关）
 //
 // 字：美术包里的 glyphs.png（灰度，亮度 = 覆盖度）+ glyphs.tsv（字形键 x y 宽 高），由矢量字体离线按倍数
 // 渲染（tools/make_glyphs.py）。字形键同 font.c（16 点阵字 = Unicode 码位）。颜色仍用原版传进来的调色板色。
@@ -121,6 +122,7 @@ typedef struct tagHDPRESENTPARAMS
    float  fxTint[4];       // 元素调色 rgb，强度
    float  safe[4];         // 安全区左上角（高清屏幕像素）：贴屏幕的纹理（光束、浮尘）以它为原点，满屏画布时安全区内不变
    float  amb[4];          // 过场满屏铺底：开关、亮度、模糊半径（高清像素）、放大余量
+   float  feather[4];      // 精灵边缘柔化半径（高清像素），[0] 有效；0 = 关
 } HDPRESENTPARAMS;
 
 typedef struct tagHDLIGHT
@@ -146,6 +148,7 @@ static struct
    SDL_GPUGraphicsPipeline *pUpscalePipeline;  // 放大到屏幕物理像素（sgsr.frag），第一次用到时建
    BOOL                     fNoUpscale;        // 平台不支持或建不出来
    BOOL                     fDOF;            // 景深（离主角远的地方虚化），「画面设置」里开关
+   float                    fFeather;        // 精灵边缘柔化半径（原版像素）：0 = 关，默认 0.5；「画面设置」开关 / SDLPAL_HD_FEATHER
    INT                      iFX;             // 特效强度：0 关、1 标准、2 强（系统菜单「画面设置」）
    float                    fTrauma;         // 震屏能量 0..1，按时间衰减；偏移量 ∝ 能量
    Uint64                   qwShakeTick;     // 上次算震屏的时刻（毫秒）
@@ -2309,7 +2312,7 @@ VIDEO_HD_LoadSettings(
    VOID
 )
 /*++
-  读玩家上次的画面设置（存档目录下 hd_settings.txt，一行一项 hd= crt= fx= dof=）。没有就用默认：高清开、滤镜关、特效标准、景深按平台（PAL_HD_DOF_DEFAULT）。
+  读玩家上次的画面设置（存档目录下 hd_settings.txt，一行一项 hd= crt= fx= dof= feather=）。没有就用默认：高清开、滤镜关、特效标准、景深按平台（PAL_HD_DOF_DEFAULT）、边缘柔化开。
 --*/
 {
    char  szPath[PAL_MAX_PATH], szLine[64];
@@ -2324,6 +2327,7 @@ VIDEO_HD_LoadSettings(
       if (SDL_strncmp(szLine, "hd=", 3) == 0) gHD.fHidden = (SDL_atoi(szLine + 3) == 0);
       else if (SDL_strncmp(szLine, "crt=", 4) == 0) gHD.fCRT = (SDL_atoi(szLine + 4) != 0);
       else if (SDL_strncmp(szLine, "dof=", 4) == 0) gHD.fDOF = (SDL_atoi(szLine + 4) != 0);
+      else if (SDL_strncmp(szLine, "feather=", 8) == 0) gHD.fFeather = (SDL_atoi(szLine + 8) != 0) ? 0.5f : 0.0f;
       else if (SDL_strncmp(szLine, "fx=", 3) == 0) gHD.iFX = SDL_clamp(SDL_atoi(szLine + 3), 0, 2);
       else if (SDL_strncmp(szLine, "ver=", 4) == 0) iVer = SDL_atoi(szLine + 4);
    }
@@ -2346,7 +2350,8 @@ VIDEO_HD_SaveSettings(
    VIDEO_HD_SettingsPath(szPath, sizeof(szPath));
    fp = fopen(szPath, "w");
    if (fp == NULL) return;
-   fprintf(fp, "hd=%d\ncrt=%d\nfx=%d\ndof=%d\nver=2\n", gHD.fHidden ? 0 : 1, gHD.fCRT ? 1 : 0, gHD.iFX, gHD.fDOF ? 1 : 0);
+   fprintf(fp, "hd=%d\ncrt=%d\nfx=%d\ndof=%d\nfeather=%d\nver=2\n", gHD.fHidden ? 0 : 1, gHD.fCRT ? 1 : 0, gHD.iFX, gHD.fDOF ? 1 : 0,
+      gHD.fFeather > 0.0f ? 1 : 0);
    fclose(fp);
 }
 
@@ -3388,6 +3393,27 @@ VIDEO_HD_SetDOF(
    VIDEO_HD_SaveSettings();
 }
 
+BOOL
+VIDEO_HD_Feather(
+   VOID
+)
+{
+   return gHD.iScale && gHD.fFeather > 0.0f;
+}
+
+VOID
+VIDEO_HD_SetFeather(
+   BOOL fOn
+)
+/*++
+  精灵边缘柔化：角色、敌人、道具等精灵被二值 alpha 裁出的硬轮廓，在合成时混出 1～3 个高清像素的柔和过渡。
+--*/
+{
+   gHD.fFeather = fOn ? 0.5f : 0.0f;
+   UTIL_LogOutput(LOGLEVEL_WARNING, "[HD] sprite edge feather: %s\n", fOn ? "on" : "off");
+   VIDEO_HD_SaveSettings();
+}
+
 INT
 VIDEO_HD_Scale(
    VOID
@@ -3814,8 +3840,16 @@ VIDEO_GPU_HDInit(
 #else
    gHD.fDOF = TRUE;
 #endif
+   gHD.fFeather = 0.5f;              // 边缘柔化默认开（没有 feather= 一项的老设置也开）
    gHD.iSkill = -1;
    VIDEO_HD_LoadSettings();
+   s = SDL_getenv("SDLPAL_HD_FEATHER");
+   if (s != NULL)
+   {
+      float fFeather = 0.5f;
+      SDL_sscanf(s, "%f", &fFeather);
+      gHD.fFeather = SDL_clamp(fFeather, 0.0f, 0.75f);
+   }
    gHD.fNoSave = (SDL_getenv("SDLPAL_AUTO_KEYS") != NULL || SDL_getenv("SDLPAL_AUTO_SLOT") != NULL) &&
       SDL_getenv("SDLPAL_TEST_SAVE_SETTINGS") == NULL;   // 自动测试默认不写；测存取本身时用这个变量放行
    s = SDL_getenv("SDLPAL_CRT");

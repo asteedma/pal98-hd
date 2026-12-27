@@ -3170,6 +3170,7 @@ VIDEO_GPU_Present(
       params.amb[1] = 0.55f;                 // 铺底亮度
       params.amb[2] = 14.0f * sc;            // 模糊半径（高清像素）
       params.amb[3] = 1.06f;                 // 比刚好盖满再放大一点，边缘不露原帧的硬边
+      params.feather[0] = gHD.fFeather * sc; // 精灵边缘柔化半径（高清像素），0 = 关；「画面设置」/ SDLPAL_HD_FEATHER
       VIDEO_HD_FXFrame(&params);
       SDL_PushGPUFragmentUniformData(pCommands, 0, &params, sizeof(params));
 

@@ -989,6 +989,7 @@ PAL_GetWord(
    if (iNumWord == FXMENU_LABEL_NORMAL) return L"标准";
    if (iNumWord == FXMENU_LABEL_STRONG) return L"强";
    if (iNumWord == SYSMENU_LABEL_DOF) return L"远近虚化";
+   if (iNumWord == SYSMENU_LABEL_FEATHER) return L"边缘柔化";
    if (iNumWord == SYSMENU_LABEL_REIMPORT) return L"更换资源包";
    if (iNumWord == SYSMENU_LABEL_CHEAT) return L"金手指";
    if (iNumWord == CHEAT_LABEL_INVINCIBLE) return L"无敌";

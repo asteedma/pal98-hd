@@ -395,24 +395,26 @@ PAL_DisplaySettingsMenu(
    VOID
 )
 /*++
-  系统菜单「画面设置」子菜单：高清画面开关、复古滤镜开关、特效强度（关 / 标准 / 强）、远近虚化（景深）开关。
+  系统菜单「画面设置」子菜单：高清画面开关、复古滤镜开关、特效强度（关 / 标准 / 强）、远近虚化（景深）开关、
+  边缘柔化（精灵轮廓）开关。
   这几项都会存进存档目录的 hd_settings.txt，下次启动沿用。
 --*/
 {
    LPBOX           lpBox;
    WORD            wReturnValue;
 #if defined(PAL_HAS_PACK_REIMPORT) && PAL_HAS_PACK_REIMPORT
-   const int       nItems = 5;
+   const int       nItems = 6;
 #else
-   const int       nItems = 4;
+   const int       nItems = 5;
 #endif
-   const SDL_Rect  rect = {120, 72, 130, 106};
-   MENUITEM        rgMenuItem[5] = {
+   const SDL_Rect  rect = {120, 72, 130, 16 + 18 * nItems};
+   MENUITEM        rgMenuItem[6] = {
       { 1,   SYSMENU_LABEL_HDVIEW,   TRUE,   PAL_XY(133, 84) },
       { 2,   SYSMENU_LABEL_CRT,      TRUE,   PAL_XY(133, 102) },
       { 3,   SYSMENU_LABEL_FX,       TRUE,   PAL_XY(133, 120) },
       { 5,   SYSMENU_LABEL_DOF,      TRUE,   PAL_XY(133, 138) },
-      { 4,   SYSMENU_LABEL_REIMPORT, TRUE,   PAL_XY(133, 156) },
+      { 6,   SYSMENU_LABEL_FEATHER,  TRUE,   PAL_XY(133, 156) },
+      { 4,   SYSMENU_LABEL_REIMPORT, TRUE,   PAL_XY(133, 174) },
    };
 
    lpBox = PAL_CreateBox(PAL_XY(120, 72), nItems - 1, PAL_MenuTextMaxWidth(rgMenuItem, nItems) - 1, 0, TRUE);
@@ -443,6 +445,10 @@ PAL_DisplaySettingsMenu(
 
    case 5:
       VIDEO_HD_SetDOF(PAL_SwitchMenu(VIDEO_HD_DOF()));
+      break;
+
+   case 6:
+      VIDEO_HD_SetFeather(PAL_SwitchMenu(VIDEO_HD_Feather()));
       break;
 
 #if defined(PAL_HAS_PACK_REIMPORT) && PAL_HAS_PACK_REIMPORT
@@ -823,7 +829,7 @@ PAL_SystemMenu(
 
    case 7:
       //
-      // 画面设置：高清画面 / 复古滤镜 / 特效强度
+      // 画面设置：高清画面 / 复古滤镜 / 特效强度 / 远近虚化 / 边缘柔化
       //
       PAL_DisplaySettingsMenu();
       break;
