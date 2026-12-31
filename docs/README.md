@@ -13,8 +13,8 @@
 <!-- 网盘地址：把下面表格里的「待填」换成 [下载](链接) 提取码 xxxx -->
 | 文件 | 大小 | 百度网盘 | 夸克网盘 |
 |---|---|---|---|
-| `仙剑98-美术资源包.zip` | 1.49 GB | 待填 | 待填 |
-| `仙剑98-游戏资源包.zip` | 416 MB | 待填 | 待填 |
+| `仙剑98-美术资源包.zip` | 1.49 GB | https://pan.baidu.com/s/1k1xnBAhuf5G9txGG1BmvIA?pwd=q7ub | https://pan.quark.cn/s/eae53a8e7c5e |
+| `仙剑98-游戏资源包.zip` | 416 MB | https://pan.baidu.com/s/1k1xnBAhuf5G9txGG1BmvIA?pwd=q7ub | https://pan.quark.cn/s/eae53a8e7c5e |
 
 - **美术资源包**：我们重画的高清地图、人物、头像和界面。
 - **游戏资源包**：原版的数据、台词、音乐和过场动画（含处理过的高清过场），版权归大宇资讯。
