@@ -1,3 +1,66 @@
+# 仙剑奇侠传 98 柔情版 · 高清重制
+
+《仙剑奇侠传》98 柔情版的爱好者高清重制。地图、人物、界面、过场全部换成高清，能在 iPhone、iPad、安卓、鸿蒙、Mac 和 Windows 上玩，有触屏和手柄操作。引擎基于开源项目 [SDLPAL](https://github.com/sdlpal/sdlpal)。
+
+*A fan-made HD remaster of The Legend of Sword and Fairy (PAL98), built on SDLPAL. SDLPAL's own README follows below.*
+
+> 非商业的爱好者作品，与大宇资讯（SoftStar）无关，未获其授权。仓库里没有原版的数据、图片和音乐。喜欢这个游戏，请在 [Steam](https://store.steampowered.com/app/1546570/Sword_and_Fairy/) 购买正版。
+
+## 下载资源包
+
+仓库里只有代码。要玩起来，还需要两个资源包，**两个都要**：
+
+<!-- 网盘地址：把下面表格里的「待填」换成 [下载](链接) 提取码 xxxx -->
+| 文件 | 大小 | 百度网盘 | 夸克网盘 |
+|---|---|---|---|
+| `仙剑98-美术资源包.zip` | 1.49 GB | 待填 | 待填 |
+| `仙剑98-游戏资源包.zip` | 416 MB | 待填 | 待填 |
+
+- **美术资源包**：我们重画的高清地图、人物、头像和界面。
+- **游戏资源包**：原版的数据、台词、音乐和过场动画（含处理过的高清过场），版权归大宇资讯。
+
+## 怎么用
+
+**1. 装好游戏。** 以前装过 App 的直接用；没装过的，按下面「编译」自己编一个。
+
+**2. 在电脑上把两个包合成一个 `.pal98pak`**（需要 Python 3，不用装别的）。下载[合并脚本](https://github.com/jhaizhou-ops/pal98-hd/blob/main/pal98hd/merge_packs.py)，和两个包放在同一个文件夹，运行：
+
+```bash
+python3 merge_packs.py 仙剑98-美术资源包.zip 仙剑98-游戏资源包.zip 仙剑98高清资源包.pal98pak
+```
+
+**3. 导入。**
+
+| 设备 | 做法 |
+|---|---|
+| iPhone、iPad、安卓、鸿蒙 | 把 `.pal98pak` 传到设备上，打开游戏，点「选择资源包」选中它 |
+| Mac | 打开游戏后选中它，或者把它拖到窗口上 |
+| Windows | 把它拖到 `sdlpal.exe` 上，或者打开游戏后选中它 |
+
+导入要几十秒到几分钟，完成后自动进游戏，存档不受影响。手机上请先留出 5 GB 以上空间。以前导入过完整资源包的，不用再下。
+
+## 编译
+
+先拉子模块：`git submodule update --init --recursive`。
+
+| 平台 | 做法 |
+|---|---|
+| Mac | Xcode 打开 `macos/Pal.xcodeproj`，系统要 macOS 13 以上 |
+| iPhone、iPad | 在 `ios/SDLPal` 里 `pod install`，再打开 `SDLPal.xcworkspace` |
+| 安卓 | 在 `android` 里 `./gradlew assembleRelease` |
+| 鸿蒙 | 见 [harmonyos/README.md](https://github.com/jhaizhou-ops/pal98-hd/blob/main/harmonyos/README.md) |
+| Windows（64 位） | 先运行 `win32\build_deps.ps1`，再用 Visual Studio 打开 `win32\sdlpal.sln` |
+
+高清部分的做法和踩过的坑记在 [pal98hd/HANDOFF.md](https://github.com/jhaizhou-ops/pal98-hd/blob/main/pal98hd/HANDOFF.md)。
+
+## 许可
+
+代码按 GPLv3 发布，见 [LICENSE](https://github.com/jhaizhou-ops/pal98-hd/blob/main/LICENSE)。资源包不在许可范围内，只供个人非商业使用。
+
+---
+
+以下是上游 SDLPAL 的说明。
+
 # SDLPAL
 
 [![GitHub CI](https://github.com/sdlpal/sdlpal/actions/workflows/linux.yml/badge.svg)](https://github.com/sdlpal/sdlpal/actions)
