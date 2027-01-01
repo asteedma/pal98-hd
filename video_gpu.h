@@ -268,6 +268,8 @@ INT VIDEO_HD_FX(VOID);
 VOID VIDEO_HD_SetFX(INT iLevel);
 BOOL VIDEO_HD_DOF(VOID);
 VOID VIDEO_HD_SetDOF(BOOL fOn);
+BOOL VIDEO_HD_Feather(VOID);
+VOID VIDEO_HD_SetFeather(BOOL fOn);
 INT VIDEO_HD_Scale(VOID);
 VOID VIDEO_HD_SetSubpixel(INT x, INT y);
 VOID VIDEO_HD_SetCameraSubpixel(INT x, INT y);
@@ -298,6 +300,7 @@ BOOL VIDEO_HDUI_Bar(int x, int y, int w, int h, int num, int den, const char *ps
 BOOL VIDEO_HD_RegisterPanelRLE(LPCBITMAPRLE lpBitmapRLE);
 VOID VIDEO_HD_RegisterDigitRLE(LPCBITMAPRLE lpBitmapRLE, LPCBITMAPRLE lpInkRLE);     // 彩色数字：用墨色高清数字换色
 BOOL VIDEO_HDUI_FaceRLE(LPCBITMAPRLE lpBitmapRLE, int cx, int bottom, int h);
+BOOL VIDEO_HDUI_FacePath(LPCBITMAPRLE lpBitmapRLE, char *pszOut, size_t cb);
 VOID VIDEO_HDUI_SetOverlay(BOOL fOn);
 VOID VIDEO_HDUI_SetBottom(BOOL fBottom);
 int  VIDEO_HDUI_Text(LPCWSTR lpszText, int x, int y, int size, Uint32 rgba, BOOL fShadow, int align);
@@ -343,6 +346,8 @@ PAL_C_LINKAGE_END
 #define VIDEO_HD_SetFX(l)                     ((void)0)
 #define VIDEO_HD_DOF()                        FALSE
 #define VIDEO_HD_SetDOF(f)                    ((void)0)
+#define VIDEO_HD_Feather()                    FALSE
+#define VIDEO_HD_SetFeather(f)                ((void)0)
 #define VIDEO_HD_Scale()                      1
 #define VIDEO_HD_SetSubpixel(x, y)            ((void)0)
 #define VIDEO_HD_SetCameraSubpixel(x, y)      ((void)0)

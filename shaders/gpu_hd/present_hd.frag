@@ -43,6 +43,7 @@ layout(set = 3, binding = 0) uniform Params
     vec4 u_fxTint;       // rgb 元素颜色，a 调色强度
     vec4 u_safe;         // xy 安全区左上角（高清屏幕像素）；贴屏幕的纹理以它为原点
     vec4 u_amb;          // 过场满屏铺底：x 开关，y 亮度，z 模糊半径（高清像素），w 放大余量
+    vec4 u_feather;      // 精灵边缘柔化半径（高清像素），x 有效；0 = 关
 };
 
 
@@ -140,6 +141,82 @@ ivec3 toward(ivec3 from, ivec3 to, int limit)
     return from + clamp(to - from, ivec3(-limit), ivec3(limit));
 }
 
+// 精灵（人物、道具、敌人等，a≈0.8）边缘柔化。
+// 材料包里的精灵轮廓是二值 alpha，画进高清层后被直接裁成硬边。这里在最终合成时对精灵轮廓两侧
+// 做一次小半径高斯混合：精灵边缘的像素按权重混入邻近背景色，紧挨轮廓的地图像素也稍微染进精灵色，
+// 轮廓就有了 1～3 个高清像素的过渡（半径见 u_feather.x）。内部像素（半径内没有背景）不碰。
+bool hdIsSprite(vec4 c)
+{
+    return c.a > 0.70 && c.a < 0.82;
+}
+
+// 字和过场帧（a≈0.6）、界面面板和高清数字（a≈0.85）：既不是精灵也不是背景，柔化时整块跳过
+// （不参与边界检测和混色），否则现代菜单框上的字形/数字边缘会被当成精灵轮廓混色发虚，
+// 精灵边缘也会沾上字色。
+bool hdIsFlat(vec4 c)
+{
+    return (c.a > 0.55 && c.a < 0.65) || (c.a > 0.82 && c.a < 0.90);
+}
+
+vec4 softenSpriteEdge(ivec2 pos, vec4 c)
+{
+    int rad = int(clamp(floor(u_feather.x + 0.5), 0.0, 3.0));
+    if (rad <= 0 || c.a <= 0.5 || hdIsFlat(c)) return c;
+
+    ivec2 hi = textureSize(u_hd, 0) - 1;
+    bool  cs = hdIsSprite(c);
+    bool  near = false;
+    for (int dy = -1; dy <= 1 && !near; dy++)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            if (dx == 0 && dy == 0) continue;
+            vec4 n = texelFetch(u_hd, clamp(pos + ivec2(dx, dy), ivec2(0), hi), 0);
+            if (hdIsFlat(n)) continue;
+            if (hdIsSprite(n) != cs)
+            {
+                near = true;
+                break;
+            }
+        }
+    }
+    if (!near) return c;
+
+    float sigma = float(rad) * 0.55;
+    float k = 1.0 / (2.0 * sigma * sigma);
+    vec3  sumS = vec3(0.0), sumB = vec3(0.0);
+    float wS = 0.0, wB = 0.0;
+    for (int dy = -rad; dy <= rad; dy++)
+    {
+        for (int dx = -rad; dx <= rad; dx++)
+        {
+            ivec2 q = clamp(pos + ivec2(dx, dy), ivec2(0), hi);
+            vec4  n = texelFetch(u_hd, q, 0);
+            if (hdIsFlat(n)) continue;
+            float w = exp(-float(dx * dx + dy * dy) * k);
+            if (hdIsSprite(n))
+            {
+                sumS += n.rgb * w;
+                wS += w;
+            }
+            else
+            {
+                vec3 rgb = n.rgb;
+                if (n.a <= 0.5)
+                {
+                    // 没有高清图的地图/背景：按原版索引查调色板
+                    int ix = int(texelFetch(u_index, q / u_scale, 0).r * 255.0 + 0.5);
+                    rgb = vec3(entry(u_palette, ix)) / 255.0;
+                }
+                sumB += rgb * w;
+                wB += w;
+            }
+        }
+    }
+    if (wS <= 0.0 || wB <= 0.0) return c;
+    return vec4((sumS + sumB) / (wS + wB), c.a);
+}
+
 // 地图像素（a≈1）才有法线深度；精灵（a≈0.8）当作朝向观众、在焦点上
 vec3 lit(vec3 albedo, vec4 hd, ivec2 pos)
 {
@@ -160,6 +237,27 @@ vec3 lit(vec3 albedo, vec4 hd, ivec2 pos)
     }
     if (isMap) light += patches(vec2(pos), N);
     return albedo * light;
+}
+
+// P 周围 R 像素以内，lit() 的光最多能有多亮（只会估高，不会估低）。辉光只要亮过 0.72 的点，
+// 底色乘上它还不够亮的点不用细算，结果和全算一样
+vec3 litMax(vec2 P, float R)
+{
+    vec3 m = max(u_ambient.rgb, 0.0) + max(u_ambient.a, 0.0);
+    for (int i = 0; i < 8; i++)
+    {
+        if (i >= u_nlights) break;
+        float att = clamp(1.0 - (length(u_lightPos[i].xy - P) - R) / u_lightPos[i].w, 0.0, 1.0);
+        m += max(u_lightCol[i].rgb, 0.0) * (1.0 + abs(u_lightCol[i].a)) * att * att;
+    }
+    for (int i = 0; i < 3; i++)
+    {
+        if (float(i) >= u_counts.y) break;
+        vec2 O = u_patchO[i].xy, U = u_patchUV[i].xy, V = u_patchUV[i].zw;
+        vec2 lo = O + min(U, 0.0) + min(V, 0.0) - R, hi = O + max(U, 0.0) + max(V, 0.0) + R;
+        if (all(greaterThanEqual(P, lo)) && all(lessThanEqual(P, hi))) m += max(u_patchC[i].rgb, 0.0);
+    }
+    return m;
 }
 
 void main()
@@ -207,6 +305,7 @@ void main()
 
     int index = int(texelFetch(u_index, pos / u_scale, 0).r * 255.0 + 0.5);
     vec4 hd = texelFetch(u_hd, pos, 0);
+    if (!amb) hd = softenSpriteEdge(pos, hd);
     bool useHD = hd.a > 0.5 || amb;
     if (amb) hd = vec4(ambCol, 1.0);
     ivec3 base = entry(u_palette, index);
@@ -247,13 +346,15 @@ void main()
         if (u_focus.z > 0.0)
         {
             vec3 bl = vec3(0.0);
+            vec3 most = litMax(vec2(pos), 41.0);
             for (int k = 0; k < 16; k++)
             {
+                if (all(lessThan(most, vec3(0.719)))) break;
                 float ang = float(k) * 0.3927;
                 float rad = (k % 2 == 0) ? 18.0 : 40.0;
                 ivec2 q = pos + ivec2(vec2(cos(ang), sin(ang)) * rad);
                 vec4 h2 = texelFetch(u_hd, q, 0);
-                if (h2.a > 0.7) bl += max(lit(h2.rgb, h2, q) - 0.72, 0.0);
+                if (h2.a > 0.7 && any(greaterThan(h2.rgb * most, vec3(0.719)))) bl += max(lit(h2.rgb, h2, q) - 0.72, 0.0);
             }
             c += bl / 16.0 * u_focus.z;
         }
