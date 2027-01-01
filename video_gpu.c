@@ -1186,7 +1186,8 @@ VIDEO_GPU_AddInstance(
       memcpy(pHD, pInstance, offsetof(GPUHDINSTANCE, hd));
       gHD.rgSub[gGPU.nInstances - 1][0] = (Sint8)gHD.iSubX;
       gHD.rgSub[gGPU.nInstances - 1][1] = (Sint8)gHD.iSubY;
-      pHD->hd = gHD.fPending ? (Uint8)(gHD.bPending | (gHD.bPending == 1 && gHD.fPendingSoft ? 64 : 0)) : 0;
+      pHD->hd = gHD.fPending ? (Uint8)(gHD.bPending | (gHD.bPending == 1 && gHD.fPendingSoft ? 64 : 0) |
+         (gHD.bPending == 1 && gHD.fPendingFlat ? 128 : 0)) : 0;
       pHD->hdX = gHD.fPending ? gHD.wPendingX : 0;
       pHD->hdY = gHD.fPending ? gHD.wPendingY : 0;
       pHD->padX = fPad ? gHD.wPendingPadX : 0;
@@ -3186,6 +3187,7 @@ VIDEO_GPU_Present(
       params.amb[1] = 0.55f;                 // 铺底亮度
       params.amb[2] = 14.0f * sc;            // 模糊半径（高清像素）
       params.amb[3] = 1.06f;                 // 比刚好盖满再放大一点，边缘不露原帧的硬边
+      params.feather[0] = gHD.fFeather * sc; // 精灵边缘柔化半径（高清像素），0 = 关；「画面设置」/ SDLPAL_HD_FEATHER
       VIDEO_HD_FXFrame(&params);
       SDL_PushGPUFragmentUniformData(pCommands, 0, &params, sizeof(params));
 

@@ -136,7 +136,16 @@ void frag_main()
             }
         }
     }
-    o_color = float4(rgb, (hdKind == 2u) ? 1.0f : 0.800000011920928955078125f);
+    float _291;
+    if (hdKind == 2u)
+    {
+        _291 = 1.0f;
+    }
+    else
+    {
+        _291 = ((v_params.w & 128u) != 0u) ? 0.85000002384185791015625f : 0.800000011920928955078125f;
+    }
+    o_color = float4(rgb, _291);
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)

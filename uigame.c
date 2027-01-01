@@ -395,37 +395,45 @@ PAL_DisplaySettingsMenu(
    VOID
 )
 /*++
-  系统菜单「画面设置」子菜单：高清画面开关、复古滤镜开关、特效强度（关 / 标准 / 强）、远近虚化（景深）开关。
+  系统菜单「画面设置」子菜单：高清画面开关、复古滤镜开关、特效强度（关 / 标准 / 强）、远近虚化（景深）开关、
+  边缘柔化（精灵轮廓）开关。
   这几项都会存进存档目录的 hd_settings.txt，下次启动沿用。
 --*/
 {
    LPBOX           lpBox;
    WORD            wReturnValue;
 #if defined(PAL_HAS_PACK_REIMPORT) && PAL_HAS_PACK_REIMPORT
-   int             nItems = 5;
+   int             nItems = 6;
 #else
-   int             nItems = 4;
+   int             nItems = 5;
 #endif
-   const SDL_Rect  rect = {120, 72, 130, 124};
-   MENUITEM        rgMenuItem[6] = {
+   int             i, y;
+   SDL_Rect        rect = {120, 72, 130, 0};
+   MENUITEM        rgMenuItem[7] = {
       { 1,   SYSMENU_LABEL_HDVIEW,   TRUE,   PAL_XY(133, 84) },
       { 2,   SYSMENU_LABEL_CRT,      TRUE,   PAL_XY(133, 102) },
       { 3,   SYSMENU_LABEL_FX,       TRUE,   PAL_XY(133, 120) },
       { 5,   SYSMENU_LABEL_DOF,      TRUE,   PAL_XY(133, 138) },
-      { 4,   SYSMENU_LABEL_REIMPORT, TRUE,   PAL_XY(133, 156) },
+      { 6,   SYSMENU_LABEL_FEATHER,  TRUE,   PAL_XY(133, 156) },
+      { 4,   SYSMENU_LABEL_REIMPORT, TRUE,   PAL_XY(133, 174) },
    };
 #if defined(PAL_HAS_HAPTIC) && PAL_HAS_HAPTIC
    if (UTIL_HasHaptic())
    {
-      rgMenuItem[nItems].wValue = 6;
+      rgMenuItem[nItems].wValue = 7;
       rgMenuItem[nItems].wNumWord = SYSMENU_LABEL_HAPTIC;
       rgMenuItem[nItems].fEnabled = TRUE;
-      rgMenuItem[nItems].pos = PAL_XY(133, 84 + 18 * nItems);
       nItems++;
    }
 #endif
 
-   lpBox = PAL_CreateBox(PAL_XY(120, 72), nItems - 1, PAL_MenuTextMaxWidth(rgMenuItem, nItems) - 1, 0, TRUE);
+   // 画面只有 200 高，六项正好到底；再多就整个菜单往上挪
+   y = nItems > 6 ? 72 - 18 * (nItems - 6) : 72;
+   for (i = 0; i < nItems; i++) rgMenuItem[i].pos = PAL_XY(133, y + 12 + 18 * i);
+   rect.y = y;
+   rect.h = 16 + 18 * nItems;
+
+   lpBox = PAL_CreateBox(PAL_XY(120, y), nItems - 1, PAL_MenuTextMaxWidth(rgMenuItem, nItems) - 1, 0, TRUE);
    wReturnValue = PAL_ReadMenu(NULL, rgMenuItem, nItems, 0, MENUITEM_COLOR);
    PAL_DeleteBox(lpBox);
    VIDEO_UpdateScreen(&rect);
@@ -455,8 +463,12 @@ PAL_DisplaySettingsMenu(
       VIDEO_HD_SetDOF(PAL_SwitchMenu(VIDEO_HD_DOF()));
       break;
 
-#if defined(PAL_HAS_HAPTIC) && PAL_HAS_HAPTIC
    case 6:
+      VIDEO_HD_SetFeather(PAL_SwitchMenu(VIDEO_HD_Feather()));
+      break;
+
+#if defined(PAL_HAS_HAPTIC) && PAL_HAS_HAPTIC
+   case 7:
       UTIL_SetHaptic(PAL_SwitchMenu(UTIL_HapticOn()));
       break;
 #endif
@@ -839,7 +851,7 @@ PAL_SystemMenu(
 
    case 7:
       //
-      // 画面设置：高清画面 / 复古滤镜 / 特效强度
+      // 画面设置：高清画面 / 复古滤镜 / 特效强度 / 远近虚化 / 边缘柔化
       //
       PAL_DisplaySettingsMenu();
       break;

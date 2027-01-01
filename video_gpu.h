@@ -268,6 +268,8 @@ INT VIDEO_HD_FX(VOID);
 VOID VIDEO_HD_SetFX(INT iLevel);
 BOOL VIDEO_HD_DOF(VOID);
 VOID VIDEO_HD_SetDOF(BOOL fOn);
+BOOL VIDEO_HD_Feather(VOID);
+VOID VIDEO_HD_SetFeather(BOOL fOn);
 INT VIDEO_HD_Scale(VOID);
 VOID VIDEO_HD_SetSubpixel(INT x, INT y);
 VOID VIDEO_HD_SetCameraSubpixel(INT x, INT y);
@@ -344,6 +346,8 @@ PAL_C_LINKAGE_END
 #define VIDEO_HD_SetFX(l)                     ((void)0)
 #define VIDEO_HD_DOF()                        FALSE
 #define VIDEO_HD_SetDOF(f)                    ((void)0)
+#define VIDEO_HD_Feather()                    FALSE
+#define VIDEO_HD_SetFeather(f)                ((void)0)
 #define VIDEO_HD_Scale()                      1
 #define VIDEO_HD_SetSubpixel(x, y)            ((void)0)
 #define VIDEO_HD_SetCameraSubpixel(x, y)      ((void)0)
